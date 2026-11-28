@@ -8,6 +8,7 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="TrueMediator.Cli.Tests" />
     <ProjectReference Include="../TrueMediator/TrueMediator.csproj" />
     <ProjectReference Include="../TrueMediator.SourceGenerator/TrueMediator.SourceGenerator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="true" PrivateAssets="all" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
