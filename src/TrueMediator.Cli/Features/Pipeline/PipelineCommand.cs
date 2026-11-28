@@ -7,8 +7,16 @@ namespace TrueMediator.Cli.Features.Pipeline;
 internal sealed class PipelineCommand : Command
 {
     internal PipelineCommand(ISender sender, TargetOption target)
-        : base("pipeline", "Inspect request execution pipelines. Not implemented yet.")
+        : base("pipeline", "Inspect generated request pipelines, behavior applicability, and source-visible control flow.")
     {
-        MediatorCommandAction.Bind(this, sender, parseResult => new Pipeline(parseResult.GetValue(target)));
+        var request = new Argument<string?>("request")
+        {
+            Description = "Request name or component ID. Omit to inspect all discovered requests.",
+            Arity = ArgumentArity.ZeroOrOne
+        };
+        Arguments.Add(request);
+        var options = new PipelineCommandOptions(this);
+        MediatorCommandAction.Bind(this, sender, parseResult => new Pipeline(parseResult.GetValue(target),
+            parseResult.GetValue(request), options.Read(parseResult)));
     }
 }
