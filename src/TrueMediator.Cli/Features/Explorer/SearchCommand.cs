@@ -7,8 +7,15 @@ namespace TrueMediator.Cli.Features.Explorer;
 internal sealed class SearchCommand : Command
 {
     internal SearchCommand(ISender sender, TargetOption target)
-        : base("search", "Search mediator components. Not implemented yet.")
+        : base("search", "Find components by full or partial name (case-insensitive).")
     {
-        MediatorCommandAction.Bind(this, sender, parseResult => new Search(parseResult.GetValue(target)));
+        var name = new Argument<string>("name")
+        {
+            Description = "Full or partial component name. Inspect accepts a component ID for exact selection.",
+            Arity = ArgumentArity.ExactlyOne
+        };
+        Arguments.Add(name);
+        var options = new ExplorerCommandOptions(this);
+        MediatorCommandAction.Bind(this, sender, parseResult => new Search(parseResult.GetValue(target), parseResult.GetValue(name)!, options.Read(parseResult)));
     }
 }
