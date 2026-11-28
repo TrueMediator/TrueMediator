@@ -5,6 +5,7 @@ cd "$task_root"
 export DOTNET_PROCESSOR_COUNT="${DOTNET_PROCESSOR_COUNT:-2}"
 dotnet build TrueMediator.slnx -c Release --disable-build-servers -m:1
 dotnet test tests/TrueMediator.Tests -c Release --no-build
+dotnet test tests/TrueMediator.Cli.Tests -c Release --no-build
 dotnet test tests/TrueMediator.FluentValidation.Tests -c Release --no-build
 dotnet test tests/TrueMediator.EntityFrameworkCore.Tests -c Release --no-build
 mkdir -p "$task_root/artifacts"

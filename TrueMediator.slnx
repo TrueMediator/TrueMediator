@@ -8,6 +8,7 @@
     <Project Path="src/TrueMediator.SourceGenerator/TrueMediator.SourceGenerator.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/TrueMediator.Cli.Tests/TrueMediator.Cli.Tests.csproj" />
     <Project Path="tests/EfPackageSmoke/EfPackageSmoke.csproj">
       <Build Project="false" />
     </Project>
