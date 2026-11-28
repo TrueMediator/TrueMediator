@@ -6,7 +6,7 @@ export const pagePath = (path: string) => path === "/" ? "/" : `${path.replace(/
 export const publicUrl = (path: string) => `${siteOrigin}${siteBase}${pagePath(path).slice(1)}`;
 
 const guideDescriptions: Record<string, string> = {
-  "cli": "Run TrueMediator CLI doctor for offline .NET mediator diagnostics: handler discovery, registration checks, dispatch cycles, cancellation, and JSON reports for CI.",
+  "cli": "Explore TrueMediator components, inspect request pipelines, and run offline doctor diagnostics with source locations, JSON reports, and Mermaid diagrams.",
   "getting-started": "Install TrueMediator and build your first .NET request handler with source-generated registration, dependency injection, and Native AOT support.",
   "evaluating": "Evaluate TrueMediator for your .NET project: compare mediator features, supported frameworks, Native AOT support, and registration requirements.",
   "pipeline-behaviors": "Build ordered TrueMediator pipeline behaviors for .NET request handlers, including validation, logging, retries, and short-circuiting.",

@@ -2,7 +2,7 @@
 
 Use `doctor` to check a TrueMediator application's handlers, registrations, dependencies, and dispatch paths. Findings include severity, confidence, source locations where available, and recommended fixes.
 
-The CLI uses TrueMediator for its own command dispatch. Doctor and Component Explorer (`inspect`, `list`, and `search`) are implemented. The remaining CLI commands are currently scaffolds. The tool is available from source.
+The CLI uses TrueMediator for its own command dispatch. Doctor, Component Explorer (`inspect`, `list`, and `search`), and Pipeline Inspector (`pipeline`) are implemented. The remaining CLI commands are currently scaffolds. The tool is available from source.
 
 ## Run from source
 
@@ -43,6 +43,31 @@ An exact inspection name takes priority over partial matches. Ambiguous names sh
 Pipeline and registration data comes from the bundled generator's in-memory output. It is not runtime verification. Unresolved or ambiguous mappings are labeled explicitly; missing pipeline information is unknown, not an empty verified pipeline. Source locations are omitted for metadata-only components. JSON contains all inspection details even when using `list` or `search`.
 
 Explorer exits with `0` when catalog analysis completes, `1` for invalid syntax or an absent/ambiguous named inspection, and `2` for incomplete source loading. Generator configuration errors stay visible in the report without failing a completed exploration; use `doctor` to enforce application health in CI.
+
+## Inspect request pipelines
+
+Use `pipeline [request]` to see the final handler, behavior order, request path, and normal response/unwind path. Omit the name to inspect all concrete requests, or use `--behavior <name>` to focus on one behavior's contracts, conditions, exception handling, and applicability.
+
+```sh
+dotnet run --project src/TrueMediator.Cli -- \
+  pipeline GetTodo --target samples/TrueMediator.Sample.CleanArchitecture/Web
+
+dotnet run --project src/TrueMediator.Cli -- \
+  pipeline --behavior LoggingBehaviour --target samples/TrueMediator.Sample.CleanArchitecture/Web
+
+dotnet run --project src/TrueMediator.Cli -- \
+  pipeline GetTodo --target samples/TrueMediator.Sample.CleanArchitecture/Web --format mermaid > pipeline.mmd
+```
+
+Pipeline Inspector supports `--project`, `--namespace`, `--framework`, and `--format text|json|mermaid`. Here `--project` selects the application composition root, so shared requests can have distinct pipelines in independent applications. Ambiguous request or behavior names require a full name or quoted component ID.
+
+Each pipeline labels its order as source-generated, inferred from configuration, or unknown. **Runtime execution is never claimed as verified.** Included and excluded behaviors have explanations, including generic constraint failures, request/stream mismatches, missing registrations, and potential duplicates. EF transaction wrappers are included when the generator adds them automatically.
+
+Source-visible behavior analysis identifies guards, possible short circuits, and try/catch/finally relationships, including the distinction between awaited and unawaited continuations. Helper/deferred execution and metadata-only behavior bodies remain unknown. Normal response paths are nominal: exceptions, short circuits, and deferred stream enumeration can change runtime execution.
+
+JSON separates input completeness, static topology completeness, and behavior source coverage. A known generated order can have unknown behavior internals. Mermaid output provides forward request edges, reverse normal-response edges, and source exception annotations; import the `.mmd` file into a Mermaid viewer.
+
+The command exits with `0` for resolved static topology, `1` for invalid or ambiguous selectors, and `2` for incomplete source loading or unresolved selected pipelines. No application code or build targets are executed.
 
 ## Read the findings
 

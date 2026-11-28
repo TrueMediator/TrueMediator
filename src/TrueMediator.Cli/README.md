@@ -2,7 +2,8 @@
 
 Developer tooling for TrueMediator applications. `doctor` implements offline,
 read-only static health diagnostics (F01). Component Explorer (F02) implements
-`inspect`, `list`, and `search`. The other seven commands remain scaffolds.
+`inspect`, `list`, and `search`. Pipeline Inspector (F03) implements `pipeline`.
+The other six commands remain scaffolds.
 The CLI itself dispatches typed requests through TrueMediator.
 
 ## Run
@@ -114,6 +115,70 @@ generator reports configuration errors; unlike `doctor`, those findings do not
 fail an otherwise completed catalog operation. JSON includes `complete`, `selection`,
 projects/frameworks, total and filtered components, calls, and diagnostics.
 
+## Pipeline Inspector
+
+Use `pipeline [request]` to inspect a request's wrapper order, final handler,
+request path, and normal response/unwind path. Omit the name to inspect all
+concrete discovered requests. Exact names take priority over partial matches;
+ambiguous names require a full name or quoted component ID.
+
+```sh
+dotnet run --project src/TrueMediator.Cli -- pipeline GetTodo -t samples/TrueMediator.Sample.CleanArchitecture/Web
+dotnet run --project src/TrueMediator.Cli -- pipeline AddNote -t samples/TrueMediator.Sample.EntityFrameworkCore --format json
+dotnet run --project src/TrueMediator.Cli -- pipeline GetTodo -t samples/TrueMediator.Sample.CleanArchitecture/Web --format mermaid > pipeline.mmd
+dotnet run --project src/TrueMediator.Cli -- pipeline --behavior LoggingBehaviour -t samples/TrueMediator.Sample.CleanArchitecture/Web
+```
+
+The feature accepts `--target`, `--project`, `--namespace`, `--behavior`,
+`--framework`, and `--format text|json|mermaid`. In this command, `--project`
+selects **composition roots**, not the project containing the request declaration:
+a shared request can have a different pipeline in each application. Namespace
+filters narrow request and behavior declarations. `--behavior` selects an
+individual behavior's details and applicability while preserving full pipeline
+paths. It can be used with a request name or on its own.
+
+Every pipeline states its order evidence: `sourceGenerated`,
+`inferredFromConfiguration`, or `unknown`. Source-generated data comes from the
+tool's bundled generator, including implicit EF transaction behaviors. Inferred
+paths are explicitly incomplete. **No output is runtime-verified**, and the tool
+does not execute the application. Normal response paths reverse wrapper order;
+short circuits, thrown exceptions, and deferred streaming can change the actual
+runtime path.
+
+Behavior assessments distinguish included, excluded, unregistered, and unknown
+states. They include generated positions (including repeated occurrences), closed
+types, generic constraint explanations, and configuration locations. Constraint
+checks use batched Roslyn probes in memory. Discovered behaviors are not assumed
+to be registered; `TMP001` is informational and means "register if expected."
+`TMP002` flags potentially duplicated registrations/occurrences; repetition can be
+intentional, and different closed registrations may target different requests.
+
+Behavior details include generic contracts, constraints, constructor dependencies,
+and source-visible Handle control flow. Conditions and possible early returns
+are identified, as are lexical catch/finally relationships, filters, rethrows,
+and possible fallback returns. A continuation awaited inside a try is distinguished
+from an unawaited continuation, where async failures may escape. These are source
+observations, not proofs of every runtime branch or failure mode. Helpers, aliases,
+lambdas, and local functions can defer continuation use and are marked accordingly;
+metadata-only bodies have explicitly unknown control flow. Request and stream
+Handle implementations are reported separately when a behavior implements both.
+
+JSON exposes `inputsComplete`, `complete` (selected static pipeline topology),
+`behaviorFlowComplete` (selected behavior source coverage), and `runtimeVerified`
+(always false). A known topology can still have partial behavior source coverage.
+Missing composition roots, invalid generator configuration, unresolved handlers,
+or unavailable generated order cannot masquerade as a verified empty pipeline.
+
+Mermaid output is a standalone flowchart: forward request edges, dotted normal
+response edges, and source exception annotations. Duplicate wrappers use distinct
+node IDs. Import the `.mmd` file into a Mermaid viewer; text and JSON retain full
+constraint and control-flow details.
+
+Exit codes: `0` for resolved static topology, `1` for invalid syntax or absent/
+ambiguous selectors, and `2` for incomplete inputs or selected pipelines. Metadata
+or deferred behavior source can leave `behaviorFlowComplete` false without failing
+an otherwise resolved static topology.
+
 ## Doctor reports and CI
 
 Text is the default format. JSON (`--format json`) is written only to standard
@@ -174,11 +239,11 @@ requests, handlers, and supporting code. Types stay in separate files.
 ```text
 Program.cs                  DI and TrueMediator registration
 CliCommands.cs              Root command composition
-Common/                     Shared result, target option, mediator action, source loader
+Common/                     Shared CLI plumbing and read-only source/generator analysis
 Features/
   Doctor/                   Command, request, handler, analysis, and reports
   Explorer/                 Commands, requests, handlers, component discovery, and reports
-  Pipeline/                 Pipeline command, request, and handler
+  Pipeline/                 Command, selection, constraints, control flow, paths, and reports
   Graph/                    Graph command, request, and handler
   Monitor/                  Monitor command, request, and handler
   Diagnose/                 Diagnose command, request, and handler
@@ -187,11 +252,11 @@ Features/
   Docs/                     Docs command, request, and handler
 ```
 
-Doctor and Explorer tests are grouped under their respective folders in
+Doctor, Explorer, and Pipeline tests are grouped under their respective folders in
 `tests/TrueMediator.Cli.Tests/Features/`.
 To add a feature, keep its code inside its feature folder and register its command
 in `CliCommands.cs`. `Common/` holds only code shared across features. Features
-other than Doctor and Explorer remain placeholders.
+other than Doctor, Explorer, and Pipeline remain placeholders.
 
 ## Test and package
 

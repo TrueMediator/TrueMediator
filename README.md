@@ -137,7 +137,10 @@ See the [CLI guide](src/TrueMediator.Cli/README.md) for framework selection, exi
 codes, packaging, and analysis limitations. Use `list`, `search <name>`, and
 `inspect [name]` to explore components, handlers, subscribers, dependencies, call
 sites, and applicable behaviors, with project/namespace/type filters and JSON
-output. The remaining CLI commands are scaffolds.
+output. Use `pipeline [request]` to inspect wrapper order, constraints,
+source-visible conditional/exception flow, and text/JSON/Mermaid paths. Static
+order is explicitly distinguished from runtime verification. The remaining CLI
+commands are scaffolds.
 
 ## Benchmarks
 
