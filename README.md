@@ -127,6 +127,15 @@ Pass `false` to disable this check. Both validation options accept compile-time
 Boolean constants and operate independently. Notification handlers must match the
 exact concrete notification type, consistent with runtime dispatch.
 
+## Developer CLI
+
+Run `dotnet run --project src/TrueMediator.Cli -- doctor --target ./MyApp.slnx`
+for offline static health diagnostics, or add `--format json --warnings-as-errors`
+for CI. The doctor uses TrueMediator's generator diagnostics and checks component
+relationships, registration, dependency chains, dispatch cycles, and cancellation.
+See the [CLI guide](src/TrueMediator.Cli/README.md) for framework selection, exit
+codes, packaging, and analysis limitations. Other CLI commands remain scaffolds.
+
 ## Benchmarks
 
 Speed and managed memory allocations for TrueMediator and Mediator on .NET 10.
