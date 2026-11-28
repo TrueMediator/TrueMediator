@@ -1,6 +1,6 @@
 using Microsoft.CodeAnalysis;
 
-namespace TrueMediator.Cli.Features.Doctor;
+namespace TrueMediator.Cli.Common.Analysis;
 
 internal static class FindingLocations
 {

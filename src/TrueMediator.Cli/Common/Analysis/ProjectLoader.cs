@@ -6,15 +6,16 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace TrueMediator.Cli.Features.Doctor;
+namespace TrueMediator.Cli.Common.Analysis;
 
 // Deliberately does not use MSBuildWorkspace: evaluating user build targets can execute code.
-internal sealed class DoctorProjectLoader(List<DoctorFinding> findings, string? requestedFramework = null)
+internal sealed class ProjectLoader(Action<AnalysisDiagnostic> onDiagnostic, string? requestedFramework = null)
 {
-    private readonly Dictionary<string, DoctorProject> projects = new(StringComparer.Ordinal);
+    private readonly List<AnalysisDiagnostic> findings = [];
+    private readonly Dictionary<string, AnalysisProject> projects = new(StringComparer.Ordinal);
     private readonly HashSet<string> loading = new(StringComparer.Ordinal);
     internal bool Complete { get; private set; } = true;
-    internal IReadOnlyList<DoctorProject> Projects => projects.Values.OrderBy(p => p.Path, StringComparer.Ordinal).ToArray();
+    internal IReadOnlyList<AnalysisProject> Projects => projects.Values.OrderBy(p => p.Path, StringComparer.Ordinal).ToArray();
 
     internal async Task LoadAsync(string target, CancellationToken token)
     {
@@ -64,10 +65,10 @@ internal sealed class DoctorProjectLoader(List<DoctorFinding> findings, string? 
         return result.Length > 0 ? result : throw new InvalidDataException("The solution contains no C# projects.");
     }
 
-    private async Task<DoctorProject?> LoadProjectAsync(string path, CancellationToken token, string? consumingFramework = null)
+    private async Task<AnalysisProject?> LoadProjectAsync(string path, CancellationToken token, string? consumingFramework = null)
     {
         token.ThrowIfCancellationRequested();
-        if (projects.TryGetValue(path, out DoctorProject? cached))
+        if (projects.TryGetValue(path, out AnalysisProject? cached))
         {
             if (consumingFramework == null && requestedFramework == null && cached.FrameworkCount > 1)
                 Incomplete(path, $"Only {cached.Framework} is analyzed; select --framework to explicitly scope the analysis.");
@@ -120,7 +121,7 @@ internal sealed class DoctorProjectLoader(List<DoctorFinding> findings, string? 
                     reference.Attribute("OutputItemType")?.Value == "Analyzer") continue;
                 string? include = (string?)reference.Attribute("Include");
                 if (include == null || include.Contains("$(", StringComparison.Ordinal)) { Incomplete(path, "A project reference cannot be resolved statically."); continue; }
-                DoctorProject? dependency = await LoadProjectAsync(Resolve(folder, include), token, framework);
+                AnalysisProject? dependency = await LoadProjectAsync(Resolve(folder, include), token, framework);
                 if (dependency != null)
                 {
                     references.AddRange(dependency.Compilation.References);
@@ -174,21 +175,21 @@ internal sealed class DoctorProjectLoader(List<DoctorFinding> findings, string? 
                 foreach (Diagnostic diagnostic in diagnostics)
                 {
                     if (!diagnostic.Id.StartsWith("TM", StringComparison.Ordinal)) { Incomplete(path, diagnostic.GetMessage()); continue; }
-                    findings.Add(new DoctorFinding(diagnostic.Id, diagnostic.Severity == DiagnosticSeverity.Error ? FindingSeverity.Error : FindingSeverity.Warning,
+                    AddDiagnostic(new AnalysisDiagnostic(diagnostic.Id, diagnostic.Severity == DiagnosticSeverity.Error ? FindingSeverity.Error : FindingSeverity.Warning,
                         FindingConfidence.Confirmed, path, diagnostic.GetMessage(), "Correct the component or AddTrueMediator configuration described by this TrueMediator diagnostic.", FindingLocations.From(diagnostic.Location)));
                 }
             }
-            bool generatorFailed = findings.Any(f => f.Project == path && f.Id.StartsWith("TM", StringComparison.Ordinal) && !f.Id.StartsWith("TMD", StringComparison.Ordinal));
+            bool generatorFailed = findings.Any(f => f.Project == path && f.Id.StartsWith("TM", StringComparison.Ordinal) && int.TryParse(f.Id.AsSpan(2), out _));
             var errors = compilation.GetDiagnostics(token).Where(d => d.Severity == DiagnosticSeverity.Error &&
                 !(generatorFailed && d.Id == "CS1061" && d.GetMessage().Contains("AddTrueMediator", StringComparison.Ordinal))).ToArray();
             if (errors.Length > 0)
             {
                 Incomplete(path, $"Source compilation has {errors.Length} error(s); semantic relationships may be unresolved. No target code or third-party generators were executed.");
                 foreach (Diagnostic error in errors.Take(20))
-                    findings.Add(new DoctorFinding(error.Id, FindingSeverity.Warning, FindingConfidence.Potential, path, error.GetMessage(),
+                    AddDiagnostic(new AnalysisDiagnostic(error.Id, FindingSeverity.Warning, FindingConfidence.Potential, path, error.GetMessage(),
                         "Resolve the compilation error, restore dependencies separately if needed, or account for generated/custom build inputs before relying on this report.", FindingLocations.From(error.Location)));
             }
-            var project = new DoctorProject(path, compilation, framework, frameworks.Length);
+            var project = new AnalysisProject(path, compilation, framework, frameworks.Length);
             projects.Add(path, project);
             return project;
 
@@ -242,7 +243,7 @@ internal sealed class DoctorProjectLoader(List<DoctorFinding> findings, string? 
         bool needsAssets = ReadXml(project).Descendants().Any(e => e.Name.LocalName == "PackageReference");
         if (!File.Exists(assets))
         {
-            if (needsAssets) Incomplete(project, "Restored dependency metadata (obj/project.assets.json) is missing. Restore the target separately; doctor never restores or builds it.");
+            if (needsAssets) Incomplete(project, "Restored dependency metadata (obj/project.assets.json) is missing. Restore the target separately; the CLI never restores or builds it.");
             return [];
         }
         using JsonDocument json = JsonDocument.Parse(File.ReadAllText(assets));
@@ -268,7 +269,7 @@ internal sealed class DoctorProjectLoader(List<DoctorFinding> findings, string? 
     internal void Incomplete(string project, string message)
     {
         Complete = false;
-        findings.Add(new DoctorFinding("TMD000", FindingSeverity.Warning, FindingConfidence.Confirmed, project, message,
+        AddDiagnostic(new AnalysisDiagnostic("TMA000", FindingSeverity.Warning, FindingConfidence.Confirmed, project, message,
             "Review the limitation and supply a supported SDK-style C# project with restored dependencies. Analyze each target framework/configuration separately when necessary."));
     }
 
@@ -322,6 +323,12 @@ internal sealed class DoctorProjectLoader(List<DoctorFinding> findings, string? 
     {
         using XmlReader reader = XmlReader.Create(file, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
         return XDocument.Load(reader);
+    }
+
+    private void AddDiagnostic(AnalysisDiagnostic diagnostic)
+    {
+        findings.Add(diagnostic);
+        onDiagnostic(diagnostic);
     }
 
     private static string Resolve(string folder, string path) => Path.GetFullPath(Path.Combine(folder, path.Replace('\\', Path.DirectorySeparatorChar)));

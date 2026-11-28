@@ -1,3 +1,4 @@
+using TrueMediator.Cli.Common.Analysis;
 using System.Xml;
 using System.Text.Json;
 using Microsoft.CodeAnalysis;
@@ -13,7 +14,8 @@ public sealed class DoctorAnalyzer
         CancellationToken cancellationToken = default, string? framework = null)
     {
         var findings = new List<DoctorFinding>();
-        var loader = new DoctorProjectLoader(findings, framework);
+        var loader = new ProjectLoader(d => findings.Add(new DoctorFinding(d.Id == "TMA000" ? "TMD000" : d.Id,
+            d.Severity, d.Confidence, d.Project, d.Message, d.Recommendation, d.Location)), framework);
         string path;
         try
         {
@@ -25,9 +27,9 @@ public sealed class DoctorAnalyzer
             path = target ?? Directory.GetCurrentDirectory();
             loader.Incomplete(path, error.Message);
         }
-        DoctorProject[] projects = loader.Projects.ToArray();
+        AnalysisProject[] projects = loader.Projects.ToArray();
         var components = new List<Component>();
-        foreach (DoctorProject project in projects)
+        foreach (AnalysisProject project in projects)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -50,7 +52,7 @@ public sealed class DoctorAnalyzer
         var includedAssemblies = new HashSet<string>(StringComparer.Ordinal);
         var registeredBehaviors = new HashSet<string>(StringComparer.Ordinal);
         bool hasRegistration = false;
-        foreach (DoctorProject project in projects)
+        foreach (AnalysisProject project in projects)
         {
             cancellationToken.ThrowIfCancellationRequested();
             AnalyzeVersion(project);
@@ -172,7 +174,7 @@ public sealed class DoctorAnalyzer
         void Add(string id, FindingSeverity severity, FindingConfidence confidence, string project, string message, string fix, Location? location = null)
             => findings.Add(new DoctorFinding(id, severity, confidence, project, message, fix, FindingLocations.From(location)));
 
-        void AnalyzeVersion(DoctorProject project)
+        void AnalyzeVersion(AnalysisProject project)
         {
             var contracts = project.Compilation.GetTypeByMetadataName("TrueMediator.Contracts.IRequest");
             if (contracts == null) return;

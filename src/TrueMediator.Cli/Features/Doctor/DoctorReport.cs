@@ -1,3 +1,4 @@
+using TrueMediator.Cli.Common.Analysis;
 namespace TrueMediator.Cli.Features.Doctor;
 
 public sealed record DoctorReport(string Target, bool Complete, int Projects, int Requests,

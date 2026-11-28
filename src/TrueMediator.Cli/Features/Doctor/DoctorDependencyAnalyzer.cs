@@ -1,3 +1,4 @@
+using TrueMediator.Cli.Common.Analysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -5,11 +6,11 @@ namespace TrueMediator.Cli.Features.Doctor;
 
 internal sealed class DoctorDependencyAnalyzer(List<DoctorFinding> findings)
 {
-    internal void Analyze(DoctorProject[] projects, (string Path, INamedTypeSymbol Type)[] components, CancellationToken token)
+    internal void Analyze(AnalysisProject[] projects, (string Path, INamedTypeSymbol Type)[] components, CancellationToken token)
     {
         var registrations = new Dictionary<string, List<Registration>>(StringComparer.Ordinal);
         var frameworkServices = new HashSet<string>(StringComparer.Ordinal);
-        foreach (DoctorProject project in projects)
+        foreach (AnalysisProject project in projects)
         {
             foreach (SyntaxTree tree in project.Compilation.SyntaxTrees.Where(t => File.Exists(t.FilePath)))
             {
