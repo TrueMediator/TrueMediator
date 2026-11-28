@@ -33,9 +33,9 @@ public sealed class ExplorerAnalyzer
             if (project.Compilation.GetTypeByMetadataName("TrueMediator.Contracts.IRequest") is { } contract && contract.ContainingAssembly.Identity.Version.Major != 3)
                 loader.Incomplete(project.Path, $"TrueMediator.Contracts {contract.ContainingAssembly.Identity.Version} is outside the supported 3.x diagnostic model.");
         }
-        ExplorerRegistrationScope[] scopes = ExplorerRegistrationReader.Read(projects, diagnostics, cancellationToken);
-        ExplorerGeneratedModel[] generated = scopes.Select(s => ExplorerGeneratedReader.Read(s, cancellationToken)).ToArray();
-        ExplorerCatalogEntry[] catalog = ExplorerCatalog.Read(projects, scopes, generated, cancellationToken);
+        RegistrationScope[] scopes = RegistrationReader.Read(projects, diagnostics, cancellationToken);
+        GeneratedDispatchModel[] generated = scopes.Select(s => GeneratedDispatchReader.Read(s, cancellationToken)).ToArray();
+        AnalysisType[] catalog = TypeCatalog.Read(projects, scopes, generated, type => ExplorerSymbols.Kinds(type).Length > 0, cancellationToken);
         ExplorerInvocation[] calls = ExplorerCallReader.Read(projects, cancellationToken);
         var builder = new ExplorerComponentBuilder(catalog, scopes, generated, calls);
         ExplorerComponent[] components = catalog.Select(e => builder.Build(e, cancellationToken)).ToArray();

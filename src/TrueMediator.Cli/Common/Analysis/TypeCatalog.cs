@@ -1,14 +1,13 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
-using TrueMediator.Cli.Common.Analysis;
 
-namespace TrueMediator.Cli.Features.Explorer;
+namespace TrueMediator.Cli.Common.Analysis;
 
-internal static class ExplorerCatalog
+internal static class TypeCatalog
 {
-    internal static ExplorerCatalogEntry[] Read(AnalysisProject[] projects, ExplorerRegistrationScope[] scopes, ExplorerGeneratedModel[] generated, CancellationToken token)
+    internal static AnalysisType[] Read(AnalysisProject[] projects, RegistrationScope[] scopes, GeneratedDispatchModel[] generated, Func<INamedTypeSymbol, bool> include, CancellationToken token)
     {
-        var catalog = new Dictionary<string, ExplorerCatalogEntry>(StringComparer.Ordinal);
+        var catalog = new Dictionary<string, AnalysisType>(StringComparer.Ordinal);
         foreach (AnalysisProject project in projects)
         {
             foreach (SyntaxTree tree in project.Compilation.SyntaxTrees.Where(t => File.Exists(t.FilePath)))
@@ -19,17 +18,17 @@ internal static class ExplorerCatalog
                     if (model.GetDeclaredSymbol(declaration, token) is INamedTypeSymbol type) Add(type, project.Path);
             }
         }
-        foreach (ExplorerRegistrationScope scope in scopes)
+        foreach (RegistrationScope scope in scopes)
         {
             // Only explicitly included metadata assemblies are traversed, not every framework/package reference.
             foreach (IAssemblySymbol assembly in scope.Assemblies.Where(a => !projects.Any(p => p.Compilation.Assembly.Identity.Equals(a.Identity))))
                 foreach (INamedTypeSymbol type in Types(assembly.GlobalNamespace)) Add(type, null);
-            foreach (ExplorerBehaviorRegistration behavior in scope.Behaviors) Add(behavior.Type.OriginalDefinition, Owner(behavior.Type));
+            foreach (BehaviorRegistration behavior in scope.Behaviors) Add(behavior.Type.OriginalDefinition, Owner(behavior.Type));
             if (scope.Strategy != null) Add(scope.Strategy, Owner(scope.Strategy));
         }
-        foreach (ExplorerGeneratedModel model in generated)
+        foreach (GeneratedDispatchModel model in generated)
         {
-            foreach (ExplorerGeneratedPipeline pipeline in model.Pipelines)
+            foreach (GeneratedPipeline pipeline in model.Pipelines)
             {
                 Add(pipeline.Handler.OriginalDefinition, Owner(pipeline.Handler));
                 if (pipeline.Request is INamedTypeSymbol request) Add(request, Owner(request));
@@ -39,18 +38,18 @@ internal static class ExplorerCatalog
         }
         // A source handler can target a message from a binary dependency without opting that
         // dependency into assembly discovery. Keep the referenced message in the catalog too.
-        foreach (ExplorerCatalogEntry entry in catalog.Values.ToArray())
-            foreach (INamedTypeSymbol contract in entry.Symbol.AllInterfaces.Where(ExplorerSymbols.HandlerContract))
+        foreach (AnalysisType entry in catalog.Values.ToArray())
+            foreach (INamedTypeSymbol contract in entry.Symbol.AllInterfaces.Where(AnalysisSymbols.HandlerContract))
                 if (contract.TypeArguments[0] is INamedTypeSymbol { TypeKind: not TypeKind.Error } message) Add(message, Owner(message));
-        return catalog.Values.OrderBy(e => ExplorerSymbols.Display(e.Symbol), StringComparer.Ordinal)
-            .ThenBy(e => ExplorerSymbols.Key(e.Symbol), StringComparer.Ordinal).ToArray();
+        return catalog.Values.OrderBy(e => AnalysisSymbols.Display(e.Symbol), StringComparer.Ordinal)
+            .ThenBy(e => AnalysisSymbols.Key(e.Symbol), StringComparer.Ordinal).ToArray();
 
         string? Owner(INamedTypeSymbol type) => projects.FirstOrDefault(p => p.Compilation.Assembly.Identity.Equals(type.ContainingAssembly?.Identity))?.Path;
         void Add(INamedTypeSymbol type, string? project)
         {
             token.ThrowIfCancellationRequested();
-            if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct) || ExplorerSymbols.Kinds(type).Length == 0) return;
-            catalog.TryAdd(ExplorerSymbols.Key(type), new ExplorerCatalogEntry(project, type, project == null));
+            if (type.TypeKind is not (TypeKind.Class or TypeKind.Struct) || !include(type)) return;
+            catalog.TryAdd(AnalysisSymbols.Key(type), new AnalysisType(project, type, project == null));
         }
         IEnumerable<INamedTypeSymbol> Types(INamespaceSymbol space)
         {

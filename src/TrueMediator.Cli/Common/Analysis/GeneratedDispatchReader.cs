@@ -1,14 +1,14 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace TrueMediator.Cli.Features.Explorer;
+namespace TrueMediator.Cli.Common.Analysis;
 
-internal static class ExplorerGeneratedReader
+internal static class GeneratedDispatchReader
 {
-    internal static ExplorerGeneratedModel Read(ExplorerRegistrationScope scope, CancellationToken token)
+    internal static GeneratedDispatchModel Read(RegistrationScope scope, CancellationToken token)
     {
         var registered = new HashSet<string>(StringComparer.Ordinal);
-        var pipelines = new List<ExplorerGeneratedPipeline>();
+        var pipelines = new List<GeneratedPipeline>();
         var subscribers = new Dictionary<string, IReadOnlyList<INamedTypeSymbol>>(StringComparer.Ordinal);
         foreach (SyntaxTree tree in scope.Project.Compilation.SyntaxTrees.Where(t => t.FilePath.StartsWith("TrueMediator.SourceGenerator/", StringComparison.Ordinal) ||
             t.FilePath.StartsWith("TrueMediator.SourceGenerator\\", StringComparison.Ordinal)))
@@ -18,9 +18,9 @@ internal static class ExplorerGeneratedReader
             SyntaxNode root = tree.GetRoot(token);
             foreach (InvocationExpressionSyntax call in root.DescendantNodes().OfType<InvocationExpressionSyntax>())
             {
-                if (ExplorerSymbols.CallName(call) is "TryAddTransient" or "TryAddScoped" or "TryAddSingleton" &&
+                if (AnalysisSymbols.CallName(call) is "TryAddTransient" or "TryAddScoped" or "TryAddSingleton" &&
                     model.GetSymbolInfo(call, token).Symbol is IMethodSymbol method)
-                    foreach (INamedTypeSymbol type in method.TypeArguments.OfType<INamedTypeSymbol>()) registered.Add(ExplorerSymbols.Key(type.OriginalDefinition));
+                    foreach (INamedTypeSymbol type in method.TypeArguments.OfType<INamedTypeSymbol>()) registered.Add(AnalysisSymbols.Key(type.OriginalDefinition));
             }
             foreach (ClassDeclarationSyntax dispatcher in root.DescendantNodes().OfType<ClassDeclarationSyntax>())
             {
@@ -34,15 +34,15 @@ internal static class ExplorerGeneratedReader
                 foreach (VariableDeclarationSyntax variable in dispatcher.DescendantNodes().OfType<VariableDeclarationSyntax>())
                 {
                     if (model.GetTypeInfo(variable.Type, token).Type is not INamedTypeSymbol contract) continue;
-                    bool handles = ExplorerSymbols.HandlerContract(contract);
-                    bool behavior = ExplorerSymbols.Contract(contract, "IPipelineBehavior") || ExplorerSymbols.Contract(contract, "IStreamPipelineBehavior");
+                    bool handles = AnalysisSymbols.HandlerContract(contract);
+                    bool behavior = AnalysisSymbols.Contract(contract, "IPipelineBehavior") || AnalysisSymbols.Contract(contract, "IStreamPipelineBehavior");
                     if (!handles && !behavior) continue;
                     foreach (VariableDeclaratorSyntax value in variable.Variables)
                     {
                         if (value.Initializer?.Value is not InvocationExpressionSyntax call ||
                             model.GetSymbolInfo(call, token).Symbol is not IMethodSymbol { TypeArguments.Length: 1 } resolution || resolution.TypeArguments[0] is not INamedTypeSymbol implementation) continue;
                         message = contract.TypeArguments[0];
-                        if (ExplorerSymbols.Contract(contract, "INotificationHandler")) observers.Add(implementation);
+                        if (AnalysisSymbols.Contract(contract, "INotificationHandler")) observers.Add(implementation);
                         else if (behavior) behaviors.Add((value.Identifier.ValueText, implementation));
                         else
                         {
@@ -53,11 +53,11 @@ internal static class ExplorerGeneratedReader
                     }
                 }
                 if (request && message != null && response != null && handler != null)
-                    pipelines.Add(new ExplorerGeneratedPipeline(scope.Id, message, response, stream, handler,
+                    pipelines.Add(new GeneratedPipeline(scope.Id, message, response, stream, handler,
                         behaviors.OrderBy(b => int.TryParse(b.Name.AsSpan("behavior".Length), out int i) ? i : int.MaxValue).Select(b => b.Type).ToArray()));
-                if (notification && message != null) subscribers[ExplorerSymbols.Key(message)] = observers;
+                if (notification && message != null) subscribers[AnalysisSymbols.Key(message)] = observers;
             }
         }
-        return new ExplorerGeneratedModel(scope.Id, registered, pipelines, subscribers);
+        return new GeneratedDispatchModel(scope.Id, registered, pipelines, subscribers);
     }
 }
