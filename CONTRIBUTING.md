@@ -40,13 +40,13 @@ dotnet test tests/TrueMediator.EntityFrameworkCore.Tests -c Release --no-build
 | Path | Purpose |
 | --- | --- |
 | `src/TrueMediator.Contracts/` | Public request, notification, streaming, and mediator contracts |
-| `src/TrueMediator.Cli/` | Developer CLI and read-only doctor diagnostics |
+| `src/TrueMediator.Cli/` | Developer CLI, doctor diagnostics, and component explorer |
 | `src/TrueMediator/` | Runtime dispatch, dependency injection, and execution strategies |
 | `src/TrueMediator.EntityFrameworkCore/` | Optional attribute-selected EF Core transactions |
 | `src/TrueMediator.FluentValidation/` | Optional asynchronous request validation integration |
 | `src/TrueMediator.SourceGenerator/` | Registration discovery, diagnostics, and generated dispatch code |
 | `tests/TrueMediator.Tests/` | xUnit runtime and source generator tests |
-| `tests/TrueMediator.Cli.Tests/` | Doctor analysis, reporting, and safe project loading tests |
+| `tests/TrueMediator.Cli.Tests/` | Doctor/explorer analysis, commands, reports, and safe loading tests |
 | `tests/TrueMediator.EntityFrameworkCore.Tests/` | Relational transactions and attribute diagnostics |
 | `tests/EfPackageSmoke/` | Packed EF integration consumption under JIT execution |
 | `tests/TrueMediator.FluentValidation.Tests/` | Validation behavior and generated pipeline integration tests |

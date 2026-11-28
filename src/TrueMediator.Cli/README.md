@@ -1,7 +1,8 @@
 # TrueMediator CLI
 
 Developer tooling for TrueMediator applications. `doctor` implements offline,
-read-only static health diagnostics (F01). The other ten commands remain scaffolds.
+read-only static health diagnostics (F01). Component Explorer (F02) implements
+`inspect`, `list`, and `search`. The other seven commands remain scaffolds.
 The CLI itself dispatches typed requests through TrueMediator.
 
 ## Run
@@ -53,7 +54,67 @@ are potential findings, since external entry points, factories, and runtime
 branches can change the actual behavior. Generator diagnostics are downgraded to
 potential confidence when project analysis is incomplete.
 
-## Reports and CI
+## Component Explorer
+
+Use `list` for a compact catalog, `search <name>` for case-insensitive full or
+partial name matches, and `inspect [name]` for detailed relationships. Without a
+name, `inspect` shows all matching components. An exact name takes priority over
+partial matches in `inspect`; duplicate names are shown as ambiguous instead of
+silently selecting a component. Refine with a fully qualified name, a quoted
+component ID from JSON, or a project filter.
+
+```sh
+dotnet run --project src/TrueMediator.Cli -- list -t ./MyApp.slnx
+dotnet run --project src/TrueMediator.Cli -- search Order -t ./MyApp.slnx
+dotnet run --project src/TrueMediator.Cli -- inspect CreateOrder -t ./MyApp.slnx
+dotnet run --project src/TrueMediator.Cli -- list -t ./MyApp.slnx --project Application --namespace MyApp.Orders --type request
+dotnet run --project src/TrueMediator.Cli -- inspect -t ./MyApp.slnx --format json --framework net10.0
+```
+
+All three commands accept `--target`, `--project`, `--namespace`, `--type`,
+`--format text|json`, and `--framework`. Filters combine with AND. Project names
+and paths use case-insensitive substring matching; namespace filters include the
+specified namespace and its descendants, with namespace segment boundaries.
+
+Supported `--type` values are `request`, `command`, `query`, `stream-request`,
+`request-handler`, `stream-handler`, `notification`, `notification-handler`,
+`behavior`, `stream-behavior`, and `notification-strategy`. Command/query types
+also belong to the request category. Abstract declarations and open generic
+templates are identified explicitly; their presence does not imply dispatchability.
+
+Inspection includes request/response contracts, request-to-handler mappings,
+notification subscribers, constructor dependencies, source locations, Send and
+CreateStream sites, Publish sites, and applicable pipeline behaviors. Registration
+and relationship results are scoped to each discovered AddTrueMediator composition
+root, so independent applications can have different handlers for a shared request.
+Metadata components from explicitly included assemblies, referenced messages, and
+generated pipelines are included; source locations are unavailable for metadata-only
+types. Compact text output shows names, categories, projects, and source locations;
+JSON includes all inspection fields for every command.
+
+Applicable behaviors and generated DI registrations are read from the CLI's trusted
+TrueMediator generator output, including constraints, streaming, and implicit
+transaction behaviors. `registered` means present in generated registration code,
+not runtime-verified. `configured` distinguishes a behavior whose constraints exclude
+all generated requests from an instantiated behavior. Manual/external container
+registrations and execution of composition roots are not verified.
+
+Mappings explicitly distinguish `resolved`, `inferred`, `ambiguous`, `unresolved`,
+and `unknown`. Calls through interface/base message types retain unresolved global
+call sites and attach inferred candidate sites to matching components. Reflection,
+wrapper methods, and dynamically assembled calls can hide relationships. Missing
+or invalid generated pipelines remain unknown, rather than being reported as empty
+pipelines. Filters select components but preserve relationship targets, scopes,
+global call sites, and diagnostics from the full target for context.
+
+Explorer exit codes are `0` for a completed catalog/search, `1` for invalid syntax
+or an absent/ambiguous named inspection, and `2` for incomplete loading. A search
+with no matches is an empty successful result. Explorer remains usable when the
+generator reports configuration errors; unlike `doctor`, those findings do not
+fail an otherwise completed catalog operation. JSON includes `complete`, `selection`,
+projects/frameworks, total and filtered components, calls, and diagnostics.
+
+## Doctor reports and CI
 
 Text is the default format. JSON (`--format json`) is written only to standard
 output and includes the target, `complete`, component counts, sorted findings,
@@ -77,7 +138,7 @@ scaffolds still return `2` and a “not implemented” message on standard error
 ## Supported analysis and limitations
 
 The diagnostic model supports **TrueMediator 3.x** and SDK-style C# projects.
-Doctor reads project XML, C# source, local framework reference packs, and existing
+Doctor and Explorer share a loader for project XML, C# source, local framework reference packs, and existing
 `obj/project.assets.json` compile assets. Restore the target separately before
 running doctor if it has package dependencies. The tool does not restore packages,
 use the network, run MSBuild, load target assemblies for execution, run third-party
@@ -113,10 +174,10 @@ requests, handlers, and supporting code. Types stay in separate files.
 ```text
 Program.cs                  DI and TrueMediator registration
 CliCommands.cs              Root command composition
-Common/                     Shared result, target option, mediator action
+Common/                     Shared result, target option, mediator action, source loader
 Features/
   Doctor/                   Command, request, handler, analysis, and reports
-  Explorer/                 Inspect, list, and search commands with their requests/handlers
+  Explorer/                 Commands, requests, handlers, component discovery, and reports
   Pipeline/                 Pipeline command, request, and handler
   Graph/                    Graph command, request, and handler
   Monitor/                  Monitor command, request, and handler
@@ -126,10 +187,11 @@ Features/
   Docs/                     Docs command, request, and handler
 ```
 
-Doctor tests are grouped under `tests/TrueMediator.Cli.Tests/Features/Doctor/`.
+Doctor and Explorer tests are grouped under their respective folders in
+`tests/TrueMediator.Cli.Tests/Features/`.
 To add a feature, keep its code inside its feature folder and register its command
 in `CliCommands.cs`. `Common/` holds only code shared across features. Features
-other than Doctor remain placeholders.
+other than Doctor and Explorer remain placeholders.
 
 ## Test and package
 

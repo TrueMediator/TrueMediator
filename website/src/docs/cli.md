@@ -2,7 +2,7 @@
 
 Use `doctor` to check a TrueMediator application's handlers, registrations, dependencies, and dispatch paths. Findings include severity, confidence, source locations where available, and recommended fixes.
 
-The CLI uses TrueMediator for its own command dispatch. Doctor is implemented; the other CLI commands are currently scaffolds. The tool is available from source.
+The CLI uses TrueMediator for its own command dispatch. Doctor and Component Explorer (`inspect`, `list`, and `search`) are implemented. The remaining CLI commands are currently scaffolds. The tool is available from source.
 
 ## Run from source
 
@@ -18,6 +18,31 @@ dotnet run --project src/TrueMediator.Cli -- \
 The console sample has one request, one handler, one notification, and one subscriber. Its mediator calls omit cancellation tokens, so doctor reports two potential warnings. The command exits successfully unless warnings are promoted to errors.
 
 To analyze your application, pass a project, solution (`.sln` or `.slnx`), or directory with `--target` (`-t`). Without a target, doctor searches the current directory and its ancestors. Restore your application's dependencies separately first; doctor reads the existing restore metadata without restoring or building the target.
+
+## Explore your components
+
+Use `list` for a compact catalog, `search <name>` for case-insensitive full or partial name matches, and `inspect [name]` for detailed relationships:
+
+```sh
+dotnet run --project src/TrueMediator.Cli -- \
+  list --target samples/TrueMediator.Sample.Console
+
+dotnet run --project src/TrueMediator.Cli -- \
+  search Hello --target samples/TrueMediator.Sample.Console
+
+dotnet run --project src/TrueMediator.Cli -- \
+  inspect Hello --target samples/TrueMediator.Sample.Console --format json
+```
+
+All three commands accept `--project`, `--namespace`, `--type`, `--framework`, and `--format text|json` alongside the shared `--target`. Project filters match names or paths; namespace filters include descendants. For example, use `--project Application --namespace MyApp.Orders --type request-handler` to narrow a solution catalog.
+
+Available component categories include requests, commands, queries, streams, their handlers, notifications and subscribers, request/stream behaviors, and notification execution strategies. Inspection shows contracts, response types, constructor dependencies, call sites, registration status, and applicable generated behaviors. Relationships remain scoped to each application registration.
+
+An exact inspection name takes priority over partial matches. Ambiguous names show every candidate and exit with `1`; refine with a full name, a quoted component ID, or a project filter. `inspect` without a name shows all matching components. An empty search is a successful empty result.
+
+Pipeline and registration data comes from the bundled generator's in-memory output. It is not runtime verification. Unresolved or ambiguous mappings are labeled explicitly; missing pipeline information is unknown, not an empty verified pipeline. Source locations are omitted for metadata-only components. JSON contains all inspection details even when using `list` or `search`.
+
+Explorer exits with `0` when catalog analysis completes, `1` for invalid syntax or an absent/ambiguous named inspection, and `2` for incomplete source loading. Generator configuration errors stay visible in the report without failing a completed exploration; use `doctor` to enforce application health in CI.
 
 ## Read the findings
 

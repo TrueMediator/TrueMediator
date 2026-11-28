@@ -134,7 +134,10 @@ for offline static health diagnostics, or add `--format json --warnings-as-error
 for CI. The doctor uses TrueMediator's generator diagnostics and checks component
 relationships, registration, dependency chains, dispatch cycles, and cancellation.
 See the [CLI guide](src/TrueMediator.Cli/README.md) for framework selection, exit
-codes, packaging, and analysis limitations. Other CLI commands remain scaffolds.
+codes, packaging, and analysis limitations. Use `list`, `search <name>`, and
+`inspect [name]` to explore components, handlers, subscribers, dependencies, call
+sites, and applicable behaviors, with project/namespace/type filters and JSON
+output. The remaining CLI commands are scaffolds.
 
 ## Benchmarks
 
