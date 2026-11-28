@@ -3,6 +3,7 @@ import { computed, onUnmounted, ref } from "vue";
 import { emitConversion } from "../funnel";
 import SiteHeader from "../components/SiteHeader.vue";
 import SiteFooter from "../components/SiteFooter.vue";
+import CliDemo from "../components/CliDemo.vue";
 const command = "dotnet add package TrueMediator";
 const copyState = ref("");
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
@@ -283,6 +284,29 @@ const faqs = [
               to="/docs/getting-started/#validate-missing-handlers-at-build-time"
             >Read the validation guide</RouterLink>
           </div>
+        </div>
+      </section>
+
+      <section id="cli" class="wrap section-space cli-section" aria-labelledby="cli-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MEET TRUEMEDIATOR CLI</p>
+            <h2 id="cli-heading">Find the issue.<br />Follow it to the source.</h2>
+          </div>
+          <p>
+            Check your handlers, registrations, and dispatch paths.<br />
+            Get findings you can trace to a line of code.
+          </p>
+        </div>
+        <CliDemo />
+        <div class="cli-capabilities" aria-label="CLI capabilities">
+          <span>Solution-wide discovery</span>
+          <span>Source locations + fixes</span>
+          <span>JSON reports for CI</span>
+        </div>
+        <div class="cli-section-actions">
+          <RouterLink class="button secondary" to="/docs/cli/">Try the CLI <span aria-hidden="true">→</span></RouterLink>
+          <span>Available from source <span aria-hidden="true">·</span> Powered by TrueMediator</span>
         </div>
       </section>
 

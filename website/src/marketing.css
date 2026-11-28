@@ -796,6 +796,37 @@ details p {
   padding: 10px 14px;
   font-size: 12px;
 }
+.cli-capabilities {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-top: 30px;
+  color: var(--text);
+  font-size: 12px;
+}
+.cli-capabilities > span::before {
+  content: "✓";
+  margin-right: 8px;
+  color: var(--support);
+}
+.cli-section-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px 22px;
+  margin-top: 28px;
+}
+.cli-section-actions > span {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.8;
+}
+.cli-section-actions > span > span {
+  margin-inline: 5px;
+}
+
 /* Center landing-page sections along a shared axis. */
 .hero { justify-items: center; gap: 48px; }
 .hero-copy { max-width: 760px; text-align: center; }
