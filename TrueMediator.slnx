@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/TrueMediator.Cli/TrueMediator.Cli.csproj" />
     <Project Path="src/TrueMediator.EntityFrameworkCore/TrueMediator.EntityFrameworkCore.csproj" />
     <Project Path="src/TrueMediator.FluentValidation/TrueMediator.FluentValidation.csproj" />
     <Project Path="src/TrueMediator.Contracts/TrueMediator.Contracts.csproj" />

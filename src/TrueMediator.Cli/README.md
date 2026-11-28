@@ -1,0 +1,144 @@
+# TrueMediator CLI
+
+Developer tooling for TrueMediator applications. `doctor` implements offline,
+read-only static health diagnostics (F01). The other ten commands remain scaffolds.
+The CLI itself dispatches typed requests through TrueMediator.
+
+## Run
+
+Use the .NET 11 SDK to build the repository; installed tools need .NET 10.
+
+```sh
+dotnet run --project src/TrueMediator.Cli -- doctor --help
+dotnet run --project src/TrueMediator.Cli -- doctor --target ./MyApp.slnx
+dotnet run --project src/TrueMediator.Cli -- doctor -t ./src/App/App.csproj --format json
+dotnet run --project src/TrueMediator.Cli -- doctor --warnings-as-errors --notification-severity warning
+```
+
+`--target` (`-t`) accepts a project, solution (`.sln` or `.slnx`), or directory.
+When omitted, doctor searches the current directory, then its ancestors: a single
+solution takes priority over a single project. Ambiguous targets require explicit
+selection. Project references are followed, including projects not listed directly
+in the solution. All discovered source projects contribute component counts.
+
+Running without a command displays help. Every command supports `--help`;
+`--version` reports the tool version.
+
+## Doctor checks
+
+- Discovers requests (including commands, queries, and streams), request handlers,
+  notifications, subscribers, and pipeline behaviors across C# projects.
+- Runs the bundled TrueMediator 3.x generator in memory and consolidates its
+  `TM001`–`TM011` diagnostics: configuration, accessibility, constructors,
+  duplicates, open handlers, behavior constraints, missing handlers/subscribers,
+  transaction configuration, and conflicting request intent.
+- Finds missing or potentially conflicting handlers across the analyzed target.
+- Checks handler interface implementations and signatures.
+- Explains generic behavior constraints that exclude particular requests without
+  treating an intentional pipeline exclusion as an error.
+- Reports notifications without discovered subscribers (informational by default;
+  use `--notification-severity warning` to promote these findings).
+- Identifies handlers without discovered dispatch sites, handlers whose assemblies
+  are absent from discovered registrations, and unregistered pipeline behaviors.
+- Detects potential circular dispatch and mediator calls that omit cancellation.
+- Follows constructor dependency chains through visible DI registrations and
+  reports potential missing services, conflicting registrations, dependency cycles,
+  and singleton/scoped captures.
+- Reports source compilation failures and unsupported/incomplete analysis explicitly.
+
+Findings have stable identifiers, severity, confidence (`confirmed` or `potential`),
+a project path, an explanation, a recommended resolution, and source locations
+where available. Unused handlers, missing static dependencies, and dispatch cycles
+are potential findings, since external entry points, factories, and runtime
+branches can change the actual behavior. Generator diagnostics are downgraded to
+potential confidence when project analysis is incomplete.
+
+## Reports and CI
+
+Text is the default format. JSON (`--format json`) is written only to standard
+output and includes the target, `complete`, component counts, sorted findings,
+`analyzedProjects` with framework selections, severity totals, and `health` (`healthy`, `review`, `unhealthy`, or `incomplete`).
+Reports contain no timestamps and use deterministic ordering for identical input.
+
+```sh
+truemediator doctor -t ./MyApp.slnx --format json --warnings-as-errors > doctor.json
+```
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | Analysis completed without errors; warnings are allowed by default |
+| `1` | Confirmed/static errors, warnings with `--warnings-as-errors`, or invalid CLI syntax |
+| `2` | Analysis is incomplete or the target could not be loaded |
+
+Incomplete analysis takes precedence over other findings, so an incomplete report
+cannot pass CI. Informational findings do not fail a check. The other command
+scaffolds still return `2` and a “not implemented” message on standard error.
+
+## Supported analysis and limitations
+
+The diagnostic model supports **TrueMediator 3.x** and SDK-style C# projects.
+Doctor reads project XML, C# source, local framework reference packs, and existing
+`obj/project.assets.json` compile assets. Restore the target separately before
+running doctor if it has package dependencies. The tool does not restore packages,
+use the network, run MSBuild, load target assemblies for execution, run third-party
+analyzers/generators, execute application code, or modify application files.
+Only the tool's own trusted TrueMediator generator runs, in memory.
+
+This source loader is intentionally bounded; it does not claim to reproduce every
+MSBuild configuration. It reads unconditional properties from the nearest
+`Directory.Build.props` and the project, ordinary source files, explicit non-glob
+Compile Include/Remove entries, references, implicit usings, and project references.
+It models the default **Debug** preprocessor symbols. Custom build targets/imports,
+conditional or computed source/reference inputs, Compile globs, missing assets or
+reference packs, source compilation failures, and unsupported framework inputs are
+reported as incomplete. Other generators' output is not executed or inferred.
+For multi-target projects, pass `--framework net10.0` (or another declared TFM) to
+explicitly scope a run. Without a selection it analyzes `net10.0` when declared,
+otherwise the first target, and marks the report incomplete. Referenced projects
+use the consuming project’s framework when available. Check other frameworks in
+separate CI runs; the JSON report lists the framework selected for every project.
+
+Static checks cannot prove runtime DI resolution, dynamic registration/discovery,
+reflection-based dispatch, runtime reachability, or branch-dependent recursion.
+Visible registrations are gathered across the analyzed source; analyze each
+application separately when a solution contains independent composition roots.
+This is not a runtime health assessment. Findings must be reviewed with their
+confidence and completeness fields.
+
+## Structure
+
+The CLI uses vertical slices: each feature owns its command, options, mediator
+requests, handlers, and supporting code. Types stay in separate files.
+
+```text
+Program.cs                  DI and TrueMediator registration
+CliCommands.cs              Root command composition
+Common/                     Shared result, target option, mediator action
+Features/
+  Doctor/                   Command, request, handler, analysis, and reports
+  Explorer/                 Inspect, list, and search commands with their requests/handlers
+  Pipeline/                 Pipeline command, request, and handler
+  Graph/                    Graph command, request, and handler
+  Monitor/                  Monitor command, request, and handler
+  Diagnose/                 Diagnose command, request, and handler
+  Lint/                     Lint command, request, and handler
+  Generate/                 Generate command, request, and handler
+  Docs/                     Docs command, request, and handler
+```
+
+Doctor tests are grouped under `tests/TrueMediator.Cli.Tests/Features/Doctor/`.
+To add a feature, keep its code inside its feature folder and register its command
+in `CliCommands.cs`. `Common/` holds only code shared across features. Features
+other than Doctor remain placeholders.
+
+## Test and package
+
+```sh
+dotnet test tests/TrueMediator.Cli.Tests -c Release
+dotnet pack src/TrueMediator.Cli -c Release -o artifacts/cli
+dotnet tool install --tool-path artifacts/cli-tool --add-source artifacts/cli TrueMediator.Cli
+./artifacts/cli-tool/truemediator doctor --help
+```
+
+On Windows use `artifacts/cli-tool/truemediator.exe`. The existing library release
+workflow does not publish the CLI automatically.
