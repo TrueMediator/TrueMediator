@@ -187,6 +187,8 @@ Console.WriteLine(greeting);
 
 ## Next steps
 
+- Install the [AI agent skill](ai-agent-skill.md) for coding guidance and MediatR migration.
+
 - Learn about [pipeline behaviors](pipeline-behaviors.md).
 - Publish [notifications](notifications.md) to multiple handlers.
 - Explore the [complete sample](https://github.com/TrueMediator/TrueMediator/tree/master/samples/TrueMediator.Sample.CleanArchitecture).

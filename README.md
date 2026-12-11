@@ -50,6 +50,16 @@ public sealed class HelloHandler : IRequestHandler<Hello, string>
 }
 ```
 
+## AI agent skill
+
+Give Codex, Claude Code, or another compatible agent TrueMediator 3.x guidance for application development, reviews, and MediatR migration:
+
+```sh
+npx skills add TrueMediator/TrueMediator --skill truemediator
+```
+
+Run from your application repository and select your agent, or pass `--agent codex` or `--agent claude-code`. Installation is project-scoped by default; add `--global` for a personal installation. See the [AI agent skill guide](website/src/docs/ai-agent-skill.md) for manual installation and example prompts. The portable [skill bundle](skills/truemediator/SKILL.md) includes its references and works without a TrueMediator source checkout.
+
 ## Samples
 
 - [EF Core transactions](samples/TrueMediator.Sample.EntityFrameworkCore): attribute-selected transactions using SQLite, with response/void commands and queries.

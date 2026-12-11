@@ -6,6 +6,7 @@ export const pagePath = (path: string) => path === "/" ? "/" : `${path.replace(/
 export const publicUrl = (path: string) => `${siteOrigin}${siteBase}${pagePath(path).slice(1)}`;
 
 const guideDescriptions: Record<string, string> = {
+  "ai-agent-skill": "Install the TrueMediator Agent Skill for Codex, Claude Code, and compatible agents to build, review, and migrate .NET applications from MediatR.",
   "getting-started": "Install TrueMediator and build your first .NET request handler with source-generated registration, dependency injection, and Native AOT support.",
   "evaluating": "Evaluate TrueMediator for your .NET project: compare mediator features, supported frameworks, Native AOT support, and registration requirements.",
   "pipeline-behaviors": "Build ordered TrueMediator pipeline behaviors for .NET request handlers, including validation, logging, retries, and short-circuiting.",

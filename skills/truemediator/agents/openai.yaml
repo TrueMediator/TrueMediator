@@ -1,0 +1,4 @@
+interface:
+  display_name: "TrueMediator"
+  short_description: "Build, review, and migrate TrueMediator apps"
+  default_prompt: "Use $truemediator to implement or review this application using TrueMediator best practices."
