@@ -99,11 +99,3 @@ Only select parallel execution intentionally, with `options.UseNotificationExecu
 `TM007` checks concrete closed requests, including unused requests, void requests, and streams, in the registration assembly and explicitly included assemblies. Base-type handlers do not cover derived requests. Abstract/interface/open generic request declarations are excluded. Fix missing handlers or assembly inclusion first. For intentionally unhandled requests, `options.ValidateMissingHandlers(false)` accepts a compile-time Boolean constant; sending one still fails at runtime.
 
 Notifications allow zero handlers by default. `options.ValidateNotificationHandlers(true)` separately enables `TM008` for notifications in that scope. Do not enable it universally for event contracts that legitimately have no local subscriber.
-
-The [CLI guide](https://truemediator.github.io/TrueMediator/docs/cli/) explains optional static checks. With a local TrueMediator source checkout and .NET 11 SDK, run from that checkout:
-
-```sh
-dotnet run --project src/TrueMediator.Cli -- doctor --target /path/to/Consumer.slnx --format json
-```
-
-Restore consumer dependencies separately first. `doctor` does not restore/build the target. Review confirmed versus potential findings and report incomplete analysis; static success does not prove runtime dependency resolution. Use `pipeline` for static wrapper ordering, never as proof of executed paths.

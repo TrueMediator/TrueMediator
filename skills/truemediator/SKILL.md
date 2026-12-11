@@ -31,6 +31,4 @@ Read only the references needed for the task:
 
 Build the affected consumer projects and resolve generator diagnostics. Exercise relevant dispatch paths: response/void requests, behavior order and short circuits, cancellation, notification failures, or deferred stream enumeration. For migrations, compare observable behavior before and after the change. Use existing application tests and focused regression tests where they establish meaningful behavior.
 
-The optional source-available CLI offers `doctor`, `list`, `search`, `inspect`, and `pipeline`. These inspect source and generated topology; they do not prove runtime DI resolution or execution. Other CLI commands are scaffolds. Do not require installing the CLI to use this skill.
-
 For details beyond the bundled guidance, consult the [official documentation](https://truemediator.github.io/TrueMediator/docs/getting-started/) and match examples to the consumer's version.
