@@ -5,6 +5,9 @@ import SiteHeader from "../components/SiteHeader.vue";
 import SiteFooter from "../components/SiteFooter.vue";
 const command = "dotnet add package TrueMediator";
 const copyState = ref("");
+const skillCommand = "npx skills add TrueMediator/TrueMediator --skill truemediator";
+const skillCopyState = ref("");
+let skillCopyTimer: ReturnType<typeof setTimeout> | undefined;
 let copyTimer: ReturnType<typeof setTimeout> | undefined;
 async function copyCommand() {
   try {
@@ -19,7 +22,22 @@ async function copyCommand() {
     copyState.value = "Select and copy the command to install.";
   }
 }
-onUnmounted(() => clearTimeout(copyTimer));
+async function copySkillCommand() {
+  try {
+    await navigator.clipboard.writeText(skillCommand);
+    skillCopyState.value = "Copied to clipboard";
+    clearTimeout(skillCopyTimer);
+    skillCopyTimer = setTimeout(() => {
+      skillCopyState.value = "";
+    }, 2500);
+  } catch {
+    skillCopyState.value = "Select and copy the command to install the skill.";
+  }
+}
+onUnmounted(() => {
+  clearTimeout(copyTimer);
+  clearTimeout(skillCopyTimer);
+});
 const examples = [
   {
     title: "Requests",
@@ -490,6 +508,52 @@ const faqs = [
             </p>
             <p class="integration-roadmap">Planned integration · Not yet available</p>
           </article>
+        </div>
+      </section>
+
+      <section id="ai-agent-skill" class="wrap section-space" aria-labelledby="agent-skill-title">
+        <div class="agent-skill-panel">
+          <div class="agent-skill-overview">
+            <div class="agent-skill-heading">
+              <p class="eyebrow">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                </svg>
+                TRUEMEDIATOR FOR YOUR AI AGENT
+              </p>
+              <h2 id="agent-skill-title">Give your agent<br />the TrueMediator AI skill.</h2>
+              <p class="agent-skill-intro">
+                Install one skill for Codex, Claude Code, and compatible agents.<br />
+                Bring TrueMediator best practices into your next coding session.
+              </p>
+            </div>
+            <div class="agent-skill-copy">
+              <span class="feature-number">BUILD / REVIEW / MIGRATE</span>
+              <h3>From the first handler to your next migration.</h3>
+              <p>
+                Guide your agent through registration, pipeline order, streaming,
+                and integrations. Review existing code or migrate from MediatR
+                with guidance that fits your application's architecture.
+              </p>
+              <RouterLink class="text-link" to="/docs/ai-agent-skill/">
+                Explore the agent skill
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </RouterLink>
+            </div>
+          </div>
+          <div class="agent-skill-install">
+            <p class="agent-skill-label">INSTALL IN YOUR APPLICATION REPOSITORY</p>
+            <div class="install-command">
+              <span class="agent-skill-shell" aria-hidden="true">$</span>
+              <code tabindex="0" aria-label="Agent skill install command">{{ skillCommand }}</code>
+              <button @click="copySkillCommand" aria-label="Copy agent skill install command">
+                {{ skillCopyState === "Copied to clipboard" ? "Copied ✓" : "Copy" }}
+              </button>
+            </div>
+            <p class="copy-status" role="status">{{ skillCopyState }}</p>
+          </div>
         </div>
       </section>
 
