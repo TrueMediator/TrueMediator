@@ -25,6 +25,7 @@ const open = ref(false);
       @click="open = false"
     >
       <RouterLink to="/#why-truemediator">Features</RouterLink>
+      <RouterLink to="/#ai-agent-skill">AI skill</RouterLink>
       <RouterLink to="/#faq">FAQ</RouterLink>
       <RouterLink to="/docs/getting-started/">Documents</RouterLink>
     </nav>
